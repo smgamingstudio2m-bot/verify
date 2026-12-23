@@ -14,3 +14,15 @@ b.onclick = async function () {
   const w = new URLSearchParams(location.search).get("w");
   if (!w || !w.startsWith("https://api.telebotcreator.com/")) {
     s.textContent = "Error: open this from the bot button";
+<button id="o" onclick="openBot()" hidden>Open Bot</button>
+<script>
+function verify() {
+  var w = new URLSearchParams(location.search).get("w");
+  if (!w || w.indexOf("https://api.telebotcreator.com/") !== 0) {
+    s.textContent = "Error: use the bot button";
+    return;
+  }
+  var id = localStorage.getItem("did") || Date.now() + "-" + Math.random();
+  localStorage.setItem("did", id);
+  b.hidden = true;
+  s.textContent = "Loading...";
