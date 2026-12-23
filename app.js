@@ -1,18 +1,15 @@
 const [b, s, o] = ["b", "s", "o"].map(i => document.getElementById(i));
-b.onclick = async () => {
-  const w = new URLSearchParams(location.search).get("w");
-  if (!w || !w.startsWith("https://api.telebotcreator.com/")) {
-    s.textContent = "Use the bot button";
-    return;
-  }
-  const id = localStorage.getItem("did") || Date.now() + "-" + Math.random();
-  localStorage.setItem("did", id);
+const n = new URLSearchParams(location.search).get("n");
+let id = localStorage.getItem("dev") ||
+  Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+localStorage.setItem("dev", id);
+b.onclick = () => {
   b.hidden = true;
   s.textContent = "Loading...";
-  await fetch(w, {method: "POST", mode: "no-cors", body: id});
-  setTimeout(() => { s.textContent = "Done!"; o.hidden = false; }, 3000);
+  setTimeout(() => { s.textContent = "Tap Open Bot"; o.hidden = false; }, 2000);
 };
 o.onclick = () => {
-  Telegram.WebApp.openTelegramLink("https://t.me/SM_RealPaymentBot?start=verified");
+  Telegram.WebApp.openTelegramLink(
+    "https://t.me/SM_RealPaymentBot?start=d_" + n + "_" + id);
   Telegram.WebApp.close();
 };
