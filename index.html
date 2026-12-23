@@ -1,20 +1,29 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{background:#fff;color:#000;font-family:sans-serif;font-size:18px;padding:16px}button{font-size:18px;padding:12px 20px}</style>
+<style>body{background:#fff;color:#000;font:18px sans-serif;padding:16px}button{font-size:18px;padding:12px 20px}</style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <p>To stop fake referrals, we save a random ID in this app.</p>
 <button id="b">Verify Device</button>
+<p id="s">Ready</p>
 <script>
+const s = document.getElementById("s");
 document.getElementById("b").onclick = async function () {
-  const w = new URLSearchParams(location.search).get("w");
-  if (!w || !w.startsWith("https://api.telebotcreator.com/")) return;
-  let id = localStorage.getItem("did");
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem("did", id);
+  try {
+    s.textContent = "Checking...";
+    const w = new URLSearchParams(location.search).get("w");
+    if (!w) { s.textContent = "Error: open this from the bot button"; return; }
+    if (!w.startsWith("https://api.telebotcreator.com/")) { s.textContent = "Error: wrong link"; return; }
+    let id = localStorage.getItem("did");
+    if (!id) {
+      id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+      localStorage.setItem("did", id);
+    }
+    await fetch(w, {method: "POST", mode: "no-cors",
+      headers: {"Content-Type": "text/plain"}, body: id});
+    s.textContent = "Sent! Go back to the bot.";
+    setTimeout(function () { Telegram.WebApp.close(); }, 1500);
+  } catch (e) {
+    s.textContent = "Error: " + e.message;
   }
-  await fetch(w, {method: "POST", mode: "no-cors",
-    headers: {"Content-Type": "text/plain"}, body: id});
-  Telegram.WebApp.close();
 };
 </script>
