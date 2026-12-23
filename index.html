@@ -1,28 +1,9 @@
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{background:#fff;color:#000;font:18px sans-serif;padding:30px;text-align:center}button{font-size:18px;padding:12px 24px}</style>
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<body style="text-align:center;background:#fff;color:#000">
 <p>To stop fake referrals, we save a random ID in this app.</p>
 <button id="b">Verify Device</button>
 <p id="s"></p>
 <button id="o" hidden>Open Bot</button>
-<script>
-const b = document.getElementById("b");
-const s = document.getElementById("s");
-const o = document.getElementById("o");
-b.onclick = async function () {
-  const w = new URLSearchParams(location.search).get("w");
-  if (!w || !w.startsWith("https://api.telebotcreator.com/")) {
-    s.textContent = "Error: open this from the bot button";
-<button id="o" onclick="openBot()" hidden>Open Bot</button>
-<script>
-function verify() {
-  var w = new URLSearchParams(location.search).get("w");
-  if (!w || w.indexOf("https://api.telebotcreator.com/") !== 0) {
-    s.textContent = "Error: use the bot button";
-    return;
-  }
-  var id = localStorage.getItem("did") || Date.now() + "-" + Math.random();
-  localStorage.setItem("did", id);
-  b.hidden = true;
-  s.textContent = "Loading...";
 <script src="app.js"></script>
