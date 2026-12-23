@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#fff;color:#000;font-family:sans-serif;font-size:18px;padding:16px}button{font-size:18px;padding:12px 20px}</style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <p>To stop fake referrals, we save a random ID in this app.</p>
 <button id="b">Verify Device</button>
@@ -15,5 +16,3 @@ document.getElementById("b").onclick = async function () {
   await fetch(w, {method: "POST", mode: "no-cors",
     headers: {"Content-Type": "text/plain"}, body: id});
   Telegram.WebApp.close();
-};
-</script>
