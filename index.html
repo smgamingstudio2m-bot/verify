@@ -1,9 +1,140 @@
 <!DOCTYPE html>
-<meta name="viewport" content="width=device-width">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bottle Jump</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<body style="text-align:center;background:#fff;color:#000">
-<p>To stop fake referrals, we save a random ID in this app.</p>
-<button id="b">Verify Device</button>
-<p id="s"></p>
-<button id="o" hidden>Open Bot</button>
-<script src="app.js?v=2"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3df}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes && tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); }
+const c = document.getElementById('c'), x = c.getContext('2d');
+let W, H, floor;
+function size() {
+  const d = devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight; floor = H * 0.7;
+  c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+}
+let best = 0;
+try { best = +localStorage.getItem('bottleBest') || 0; } catch (e) {}
+let shelves, b, score, state, power, cam, spin;
+let top5 = [];
+try { top5 = JSON.parse(localStorage.getItem('bottleTop')) || []; } catch (e) {}
+const ceil = () => floor - 200;
+function gameOver() {
+  if (state === 'over') return;
+  state = 'over';
+  if (score) top5 = top5.concat(score).sort((p, q) => q - p).slice(0, 5);
+  try { localStorage.setItem('bottleTop', JSON.stringify(top5)); } catch (e) {}
+}
+
+function addShelf() {
+  const last = shelves[shelves.length - 1];
+  const w = Math.max(55, 110 - shelves.length * 2);
+  shelves.push({ x: last.x + last.w + 50 + Math.random() * Math.min(100, W * 0.25), w });
+}
+function reset() {
+  shelves = [{ x: 30, w: 110 }];
+  for (let i = 0; i < 5; i++) addShelf();
+  b = { x: 85, y: 0, vx: 0, vy: 0, a: 0, on: 0 };
+  score = 0; state = 'ready'; power = 0; cam = 0;
+}
+function press(e) {
+  e.preventDefault();
+  if (state === 'ready') { state = 'charge'; power = 0; }
+  else if (state === 'over') reset();
+}
+function release() {
+  if (state !== 'charge') return;
+  state = 'air';
+  b.vx = 130 + power * 270;
+  b.vy = -(450 + power * 350);
+  spin = Math.PI * 2 / (-2 * b.vy / 1700);
+}
+c.addEventListener('pointerdown', press);
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
+function update(dt) {
+  if (state === 'charge') power = Math.min(1, power + dt * 0.9);
+  if (state === 'air') {
+    const oldY = b.y;
+    b.vy += 1700 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.a += dt * spin;
+    if (floor + b.y - 58 <= ceil()) { gameOver(); return; }
+    if (oldY <= 0 && b.y >= 0) {
+      const i = shelves.findIndex(s => b.x >= s.x - 6 && b.x <= s.x + s.w + 6);
+      if (i >= 0) {
+        b.y = 0; b.a = 0; state = 'ready';
+        if (i > b.on) {
+          score += i - b.on; b.on = i;
+          while (shelves.length < i + 6) addShelf();
+          if (score > best) { best = score; try { localStorage.setItem('bottleBest', best); } catch (e) {} }
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+      }
+    }
+    if (floor + b.y >= H - 40) gameOver();
+  }
+  const target = shelves[b.on].x - 30;
+  cam += (target - cam) * Math.min(1, dt * 5);
+}
+
+function text(t, y, s) {
+  x.fillStyle = '#17384a'; x.textAlign = 'center';
+  x.font = '800 ' + s + 'px system-ui, sans-serif';
+  x.fillText(t, W / 2, y);
+}
+function draw() {
+  x.clearRect(0, 0, W, H);
+  for (const s of shelves) {
+    x.fillStyle = '#c96f3b'; x.fillRect(s.x - cam, floor, s.w, 16);
+    x.fillStyle = '#8f4a24'; x.fillRect(s.x - cam + 10, floor + 16, s.w - 20, H);
+  }
+  x.fillStyle = '#d63b34';
+  x.fillRect(0, ceil() - 18, W, 18);
+  x.fillRect(0, H - 40, W, 40);
+  const squash = state === 'charge' ? 1 - power * 0.3 : 1;
+  x.save();
+  x.translate(b.x - cam, floor + b.y - 28 * squash);
+  x.rotate(b.a); x.scale(1, squash);
+  x.fillStyle = '#ffffffcc'; x.fillRect(-12, -14, 24, 42);
+  x.fillStyle = '#2b9fd6'; x.fillRect(-12, 6, 24, 22);
+  x.fillStyle = '#ffffffcc'; x.fillRect(-6, -24, 12, 10);
+  x.fillStyle = '#e8483f'; x.fillRect(-8, -30, 16, 7);
+  x.strokeStyle = '#17384a'; x.lineWidth = 2; x.strokeRect(-12, -14, 24, 42);
+  x.restore();
+
+  text(score, 56, 44);
+  text('Best ' + best, 80, 16);
+  if (state === 'charge') {
+    x.fillStyle = '#17384a'; x.fillRect(W / 2 - 80, 90, 160, 14);
+    x.fillStyle = '#ffcf33'; x.fillRect(W / 2 - 78, 92, 156 * power, 10);
+  }
+  if (state === 'ready' && score === 0) text('Dabaye rakho, phir chhodo', floor - 130, 20);
+  if (state === 'over') {
+    x.fillStyle = '#ffffffee'; x.fillRect(W / 2 - 130, H / 2 - 150, 260, 290);
+    text('Game over', H / 2 - 110, 30);
+    text('Score board', H / 2 - 70, 20);
+    top5.forEach((v, i) => text((i + 1) + '.   ' + v, H / 2 - 38 + i * 28, 18));
+    text('Dobara khelne ke liye tap karo', H / 2 + 120, 15);
+  }
+}
+
+let prev = 0;
+function loop(t) {
+  const dt = Math.min(0.03, (t - prev) / 1000 || 0); prev = t;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+size(); reset(); addEventListener('resize', size);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
